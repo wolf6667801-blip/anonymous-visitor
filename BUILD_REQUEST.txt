@@ -1,1 +1,1 @@
-Build the current Anonymous Visitor prototype after the player-name mimic update.
+Trigger GitHub Actions for the latest Anonymous stalker teleport implementation.
