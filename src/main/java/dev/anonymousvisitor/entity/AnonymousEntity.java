@@ -66,7 +66,7 @@ public class AnonymousEntity extends ZombieEntity {
 
         // Briefly copies the nearby player's visible name, then reverts.
         // This is a nameplate illusion, not a real player account or skin theft.
-        if (squaredDistanceTo(player) < 10.0 * 10.0 && now >= mimicNameUntil) {
+        if (squaredDistanceTo(player) < 10.0 * 10.0 && mimicNameUntil == 0L) {
             setCustomName(Text.literal(player.getName().getString()));
             setCustomNameVisible(true);
             mimicNameUntil = now + 240L;
