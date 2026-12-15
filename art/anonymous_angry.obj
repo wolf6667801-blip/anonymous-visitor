@@ -1,0 +1,4 @@
+# Anonymous angry face - first-pass OBJ asset
+mtllib anonymous_angry.mtl
+# This asset is an unrigged sculpt-style blockout; not yet used by the in-game renderer.
+o Anonymous_Angry_Head
