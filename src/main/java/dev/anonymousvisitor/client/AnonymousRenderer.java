@@ -5,10 +5,10 @@ import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.util.Identifier;
 
-/** Renders Anonymous with its own silhouette and face instead of the zombie model. */
+/** Renders Anonymous using its own custom texture and model. */
 public class AnonymousRenderer extends MobEntityRenderer<AnonymousEntity, AnonymousModel> {
     private static final Identifier TEXTURE =
-        Identifier.ofVanilla("textures/entity/zombie/zombie.png");
+        Identifier.of("anonymous_visitor", "textures/entity/anonymous.png");
 
     public AnonymousRenderer(EntityRendererFactory.Context context) {
         super(context, new AnonymousModel(context.getPart(AnonymousVisitorClient.MODEL_LAYER)), 0.45F);
