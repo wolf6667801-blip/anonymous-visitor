@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "anonymous_visitor",
+  "version": "${version}",
+  "name": "Anonymous Visitor",
+  "description": "A Minecraft horror prototype featuring the Anonymous entity.",
+  "authors": ["Anonymous Visitor Team"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.anonymousvisitor.AnonymousVisitor"],
+    "client": ["dev.anonymousvisitor.AnonymousVisitorClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
