@@ -5,19 +5,26 @@ import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 
 /**
  * Anonymous: hostile stalker prototype.
- * Uses the vanilla zombie rig for stability while adding stronger pursuit,
- * player-name mimicry at close range, observation and occasional whispers.
+ * This version adds safe, world-bounded stalking and brief nameplate mimicry.
+ * It never disconnects the player or alters/deletes their world data.
  */
 public class AnonymousEntity extends ZombieEntity {
     private long nextWhisperAt = 0L;
     private long nextObservationAt = 0L;
     private long mimicNameUntil = 0L;
+    private long nextStalkTeleportAt = 0L;
 
     private static final String[] WHISPERS = {
         "Я всё ещё здесь...",
@@ -55,30 +62,37 @@ public class AnonymousEntity extends ZombieEntity {
             setCustomNameVisible(true);
         }
 
-        PlayerEntity player = serverWorld.getClosestPlayer(this, 24.0);
+        PlayerEntity player = serverWorld.getClosestPlayer(this, 40.0);
         if (player == null || player.isSpectator()) {
             if (mimicNameUntil != 0L && now >= mimicNameUntil) {
-                setCustomName(Text.literal("Anonymous"));
-                mimicNameUntil = 0L;
+                restoreAnonymousName();
             }
             return;
         }
 
-        // Briefly copies the nearby player's visible name, then reverts.
-        // This is a nameplate illusion, not a real player account or skin theft.
-        if (squaredDistanceTo(player) < 10.0 * 10.0 && mimicNameUntil == 0L) {
+        // Briefly copies only the nearby player's visible nameplate.
+        if (squaredDistanceTo(player) < 100.0 && mimicNameUntil == 0L) {
             setCustomName(Text.literal(player.getName().getString()));
             setCustomNameVisible(true);
             mimicNameUntil = now + 240L;
         }
         if (mimicNameUntil != 0L && now >= mimicNameUntil) {
-            setCustomName(Text.literal("Anonymous"));
-            mimicNameUntil = 0L;
+            restoreAnonymousName();
         }
 
-        if (squaredDistanceTo(player) < 12.0 * 12.0 && now >= nextObservationAt) {
+        // Deliberately watches the player when close.
+        if (squaredDistanceTo(player) < 144.0 && now >= nextObservationAt) {
             getLookControl().lookAt(player, 35.0F, 35.0F);
             nextObservationAt = now + 35L;
+        }
+
+        // Rare, safe stalking reposition: only onto a clear spot with solid ground.
+        // It does not teleport inside blocks or force a player disconnect.
+        if (now >= nextStalkTeleportAt && squaredDistanceTo(player) > 18.0 * 18.0
+                && squaredDistanceTo(player) < 36.0 * 36.0
+                && getRandom().nextInt(100) == 0) {
+            tryStalkTeleport(serverWorld, player);
+            nextStalkTeleportAt = now + 2400L + getRandom().nextInt(2400);
         }
 
         if (now >= nextWhisperAt) {
@@ -89,5 +103,34 @@ public class AnonymousEntity extends ZombieEntity {
             );
             nextWhisperAt = now + 900L + getRandom().nextInt(900);
         }
+    }
+
+    private void restoreAnonymousName() {
+        setCustomName(Text.literal("Anonymous"));
+        setCustomNameVisible(true);
+        mimicNameUntil = 0L;
+    }
+
+    private void tryStalkTeleport(ServerWorld world, PlayerEntity player) {
+        float yaw = player.getYaw() * MathHelper.RADIANS_PER_DEGREE;
+        double behindX = MathHelper.sin(yaw) * 4.0;
+        double behindZ = -MathHelper.cos(yaw) * 4.0;
+        int x = MathHelper.floor(player.getX() + behindX);
+        int z = MathHelper.floor(player.getZ() + behindZ);
+        int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos feet = new BlockPos(x, y, z);
+
+        if (!world.getBlockState(feet).isAir()
+                || !world.getBlockState(feet.up()).isAir()
+                || !world.getBlockState(feet.down()).isSolidBlock(world, feet.down())) {
+            return;
+        }
+
+        requestTeleport(x + 0.5, y, z + 0.5);
+        setYaw(player.getYaw());
+        world.spawnParticles(ParticleTypes.PORTAL, getX(), getY() + 1.0, getZ(),
+            18, 0.35, 0.7, 0.35, 0.02);
+        world.playSound(null, feet, SoundEvents.ENTITY_ENDERMAN_TELEPORT,
+            SoundCategory.HOSTILE, 0.7F, 0.7F);
     }
 }
