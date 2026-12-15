@@ -1,5 +1,7 @@
 package dev.anonymousvisitor.client;
 
+import dev.anonymousvisitor.AnonymousVisitorClient;
+
 import dev.anonymousvisitor.entity.AnonymousEntity;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
